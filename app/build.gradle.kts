@@ -1,7 +1,15 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
 }
+
+// The TMDB key comes from local.properties (not in git) or from the environment.
+val tmdbApiKey: String = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}.getProperty("TMDB_API_KEY") ?: System.getenv("TMDB_API_KEY") ?: ""
 
 android {
     namespace = "com.example.a1_2_watch"
@@ -13,6 +21,7 @@ android {
         targetSdk = 34
         versionCode = 1
         versionName = "1.0"
+        buildConfigField("String", "TMDB_API_KEY", "\"$tmdbApiKey\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -39,6 +48,7 @@ android {
     }
     buildFeatures {
         viewBinding = true
+        buildConfig = true
     }
 
     composeOptions {
@@ -78,4 +88,12 @@ dependencies {
     debugImplementation(libs.androidx.ui.test.manifest)
     implementation (libs.kotlinx.coroutines.play.services)
 
+}
+
+tasks.named("preBuild") {
+    doFirst {
+        if (tmdbApiKey.isBlank()) {
+            throw GradleException("TMDB_API_KEY is not set. Add TMDB_API_KEY=your_key to local.properties, or set it in the environment.")
+        }
+    }
 }
